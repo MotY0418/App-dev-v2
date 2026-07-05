@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+  <title>PHP MySQL Quiz · Gizmo style</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+    body {
+      background: #f0f5fe;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 10px 40px;
+    }
+    .quiz-wrapper {
+      max-width: 780px;
+      width: 100%;
+      background: white;
+      border-radius: 36px 36px 28px 28px;
+      box-shadow: 0 16px 40px rgba(0, 20, 40, 0.10);
+      padding: 22px 18px 30px;
+    }
+    h1 {
+      font-size: 1.7rem;
+      font-weight: 600;
+      color: #0b1e33;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid #e9eff6;
+      padding-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    h1 small {
+      font-size: 1rem;
+      font-weight: 400;
+      color: #2c4a6a;
+      margin-left: auto;
+      background: #eef3f9;
+      padding: 4px 16px;
+      border-radius: 40px;
+    }
+    .question-card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 16px 16px 10px;
+      margin-bottom: 18px;
+      border: 1px solid #e2ebf5;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .question-text {
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: #0b1e33;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .option-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f9fcff;
+      padding: 10px 16px;
+      border-radius: 60px;
+      border: 1.5px solid #dee8f2;
+      transition: 0.1s;
+      cursor: pointer;
+    }
+    .option-item.selected {
+      background: #e6f0fe;
+      border-color: #1f6fe5;
+    }
+    .option-item.correct-highlight {
+      background: #d4edda;
+      border-color: #1b8c4a;
+    }
+    .option-item.wrong-highlight {
+      background: #fce4e4;
+      border-color: #c73b3b;
+    }
+    .option-item input[type="radio"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #b6c9dd;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: 0.08s;
+    }
+    .option-item input[type="radio"]:checked {
+      border-color: #1f6fe5;
+      background: #1f6fe5;
+      box-shadow: inset 0 0 0 4px white, 0 0 0 1px #1f6fe5;
+    }
+    .option-item input[type="radio"]:disabled {
+      opacity: 0.6;
+    }
+    .option-text {
+      font-size: 0.97rem;
+      color: #1a314a;
+      flex: 1;
+    }
+    .feedback-badge {
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 40px;
+      background: #eef3f9;
+      color: #1f3a57;
+      white-space: nowrap;
+    }
+    .feedback-badge.correct {
+      background: #d4edda;
+      color: #0d5e2e;
+    }
+    .feedback-badge.wrong {
+      background: #fce4e4;
+      color: #a12b2b;
+    }
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 20px 0 6px;
+    }
+    .progress-tag {
+      font-size: 0.9rem;
+      background: #eef3f9;
+      padding: 5px 16px;
+      border-radius: 40px;
+      color: #1d3b5a;
+    }
+    .btn {
+      border: none;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 11px 30px;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.12s;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: #1f6fe5;
+      color: white;
+      box-shadow: 0 6px 14px rgba(28, 78, 180, 0.25);
+      border-color: #2a6fd9;
+    }
+    .btn-primary:active { transform: scale(0.96); background: #1558c4; }
+    .btn-secondary {
+      background: #eef3f9;
+      color: #1a314a;
+      border-color: #cddbe9;
+      margin-right: 10px;
+    }
+    .btn-secondary:active { background: #dae2ed; }
+    .btn:disabled { opacity: 0.5; pointer-events: none; filter: grayscale(0.2); }
+    @media (max-width: 500px) {
+      .quiz-wrapper { padding: 14px 10px; }
+      .question-text { font-size: 0.98rem; }
+      .option-item { padding: 8px 12px; }
+      .btn { padding: 10px 20px; font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="quiz-wrapper" id="app">
+  <h1>
+    📘 PHP/MySQL Quiz
+    <small id="progressDisplay">0 / 46</small>
+  </h1>
+
+  <div id="questionsContainer"></div>
+
+  <div class="action-bar">
+    <span class="progress-tag" id="answeredTag">⚡ answered: 0</span>
+    <div>
+      <button class="btn btn-secondary" id="resetQuizBtn">⟳ reset</button>
+      <button class="btn btn-primary" id="submitAllBtn">✔ check all</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ----- QUIZ DATA (exactly as provided, unchanged) -----
+    const quizData = [
+      { question: "1. In this code it will get the name of what row?\\n\\$query = mysql_query(\\\"SELECT name FROM tblinfo\\\");\\n\\$fetch = mysql_result(\\$query, 2);", options: ["4th", "3rd", "2nd", "1st"], correct: "3rd" },
+      { question: "2. Complete the syntax: \\$_FILES[\\\"____\\\"][\\\"index\\\"]", options: ["size", "type", "name", "file"], correct: "file" },
+      { question: "3. Syntax for opening a file", options: ["fopen(\\\"file\\\",\\\"mode\\\")", "openf(\\\"file\\\",\\\"mode\\\")", "fileopen(\\\"file\\\",\\\"mode\\\")", "openfile(\\\"file\\\",\\\"mode\\\")"], correct: "fopen(\"file\",\"mode\")" },
+      { question: "4. Complete the syntax: move_upload_file(____, new location);", options: ["Type", "Size", "File", "location"], correct: "File" },
+      { question: "5. Complete the syntax: mysql_result(\\$result_query, _____, field)", options: ["Name", "Type", "Row", "Column"], correct: "Row" },
+      { question: "6. The name of the temporary copy of the file stored on the server", options: ["name_temp", "tempo_name", "tmp_name", "name_temporary"], correct: "tmp_name" },
+      { question: "7. Syntax to open a file for appending", options: ["openfile(\\\"test.txt\\\",\\\"a\\\")", "fileopen(\\\"test.txt\\\",\\\"a\\\")", "fopen(\\\"test.txt\\\",\\\"a\\\")", "openf(\\\"test.txt\\\",\\\"a\\\")"], correct: "fopen(\"test.txt\",\"a\")" },
+      { question: "8. Use to read a file per character", options: ["fcahrget()", "fgetc()", "getfc()", "charget()"], correct: "fgetc()" },
+      { question: "9. SQL command that will get the sum of a specified field", options: ["ADD", "SUMMATION", "SUM", "PLUS"], correct: "SUM" },
+      { question: "10. Syntax to open a file for reading", options: ["fopen(\\\"test.txt\\\",\\\"r\\\")", "fileopen(\\\"test.txt\\\",\\\"r\\\")", "openf(\\\"test.txt\\\",\\\"r\\\")", "openfile(\\\"test.txt\\\",\\\"r\\\")"], correct: "fopen(\"test.txt\",\"r\")" },
+      { question: "11. SELECT MIN with mysql_result then echo: code validity", options: ["Valid", "Invalid"], correct: "Valid" },
+      { question: "12. SELECT MIN with mysql_fetch_array then echo \\$fetch[0]: validity", options: ["Valid", "Invalid"], correct: "Valid" },
+      { question: "13. Syntax to read a file per character", options: ["fgetc(\\\"\\$file\\\")", "charget(\\\"\\$file\\\")", "getfc(\\\"\\$file\\\")", "fcahrget(\\\"\\$file\\\")"], correct: "fgetc(\"$file\")" },
+      { question: "14. Checking if it is a file", options: ["file_valid()", "file_check()", "is_file()", "check_file()"], correct: "is_file()" },
+      { question: "15. Syntax for removing an existing file", options: ["drop(\\\"myfile.txt\\\")", "unlink(\\\"myfile.txt\\\")", "delete(\\\"myfile.txt\\\")", "remove(\\\"myfile.txt\\\")"], correct: "unlink(\"myfile.txt\")" },
+      { question: "16. In creating a file, if the file already exists, its contents won't be disturbed", options: ["False", "True"], correct: "True" },
+      { question: "17. Syntax to read a line from a file", options: ["getsl(\\\"\\$file\\\",1024)", "fgets(\\\"\\$file\\\",1024)", "lgets(\\\"\\$file\\\",1024)", "getsf(\\\"\\$file\\\",1024)"], correct: "fgets(\"$file\",1024)" },
+      { question: "18. Before removing or deleting files you need to indicate the extension filename", options: ["True", "False"], correct: "True" },
+      { question: "19. Complete the syntax: \\$_FILES[\\\"file\\\"][\\\"______\\\"]", options: ["type", "name", "index", "size"], correct: "name" },
+      { question: "20. Function accepts a file resource and a string then writes the string", options: ["filewrite()", "fwrite()", "writef()", "writefile()"], correct: "fwrite()" },
+      { question: "21. Other command for fwrite()", options: ["fileput()", "putfile()", "fputs()", "putsf()"], correct: "fputs()" },
+      { question: "22. Array used to upload files", options: ["\\$_FILEUP", "\\$_FILES", "\\$_UPFILE", "\\$_UFILE"], correct: "$_FILES" },
+      { question: "23. Use to tell the last line/end of a file", options: ["endoffile()", "lastfile()", "lastline()", "feof()"], correct: "feof()" },
+      { question: "24. The name or offset of the field being retrieved", options: ["\\$result_query", "Field", "Table", "Row"], correct: "Field" },
+      { question: "25. The result resource returned by mysql_query()", options: ["Table", "\\$result_query", "Row", "Field"], correct: "$result_query" },
+      { question: "26. Function to save permanently the uploaded file", options: ["save_uploaded_file()", "upload_file()", "save_file()", "move_uploaded_file()"], correct: "move_uploaded_file()" },
+      { question: "27. Checking the file status if readable", options: ["is_readable()", "is_read()", "check_read()", "check_readable()"], correct: "is_readable()" },
+      { question: "28. mysql_num_rows() is only valid for SELECT/SHOW result sets", options: ["False", "True"], correct: "True" },
+      { question: "29. A function used to remove an existing file", options: ["drop()", "unlink()", "delete()", "remove()"], correct: "unlink()" },
+      { question: "30. Retrieves the contents of one cell from a MySQL result set", options: ["mysql_query()", "mysql_result()", "mysql_fetch_array()", "mysql_fetch()"], correct: "mysql_result()" },
+      { question: "31. Use to read a specified set of characters in a file", options: ["fread()", "cread()", "readf()", "sread()"], correct: "fread()" },
+      { question: "32. Checking the file status if executable", options: ["check_executable()", "is_execute()", "check_execute()", "is_executable()"], correct: "is_executable()" },
+      { question: "33. is used to open a file for reading, writing or appending", options: ["fileopen()", "fopen()", "openfile()", "openf()"], correct: "fopen()" },
+      { question: "34. To save permanently the uploaded file, move_uploaded_file returns TRUE/FALSE", options: ["True", "False"], correct: "True" },
+      { question: "35. mysql_rows() get the number of affected rows...", options: ["False", "True"], correct: "False" },
+      { question: "36. Syntax for attempts to create an empty file", options: ["create(\\\"\\$file\\\")", "touch(\\\"\\$file\\\")", "attempt(\\\"\\$file\\\")", "empty(\\\"\\$file\\\")"], correct: "touch(\"$file\")" },
+      { question: "37. Determining the file size", options: ["filesize_check()", "filesize()", "is_filesize()", "check_filesize()"], correct: "filesize()" },
+      { question: "38. Checking for file existence", options: ["exists_file()", "file_exists()", "check_file()", "file_check()"], correct: "file_exists()" },
+      { question: "39. The row number from the result that's being retrieved. Row numbers start at 0.", options: ["Table", "Field", "\\$result_query", "Row"], correct: "Row" },
+      { question: "40. get the number of affected rows by the last query", options: ["mysql_rows()", "mysql_affected()", "mysql_rows_affected()", "mysql_affected_rows()"], correct: "mysql_affected_rows()" },
+      { question: "41. mysql_result() retrieves the contents of one cell from a MySQL result set", options: ["False", "True"], correct: "True" },
+      { question: "42. Checking the file status if writable", options: ["check_write()", "is_write()", "is_writable()", "check_writable()"], correct: "is_writable()" },
+      { question: "43. Syntax: mysql_result(...)", options: ["mysql_fetch((\\$result_query,row,field)", "mysql_result(\\$result_query, row, field)", "mysql_query((\\$result_query,row,field)", "mysql_fetch_array((\\$result_query,row,field)"], correct: "mysql_result($result_query, row, field)" },
+      { question: "44. retrieves the number of rows from a result set", options: ["mysql_rows()", "mysql_num_rows()", "mysql_rows_num()", "mysql_number_rows()"], correct: "mysql_num_rows()" },
+      { question: "45. SELECT MAX with mysql_fetch_array then echo \\$fetch['MAX(tuition)'] validity", options: ["Valid", "Invalid"], correct: "Valid" },
+      { question: "46. SELECT MIN with mysql_fetch_array then echo \\$fetch['MIN(tuition)'] validity", options: ["Invalid", "Valid"], correct: "Valid" }
+    ];
+
+    const total = quizData.length;
+    let selectedAnswers = new Array(total).fill(null);   // index of chosen option
+    let revealed = new Array(total).fill(false);        // true = feedback shown
+
+    const container = document.getElementById('questionsContainer');
+    const progressDisplay = document.getElementById('progressDisplay');
+    const answeredTag = document.getElementById('answeredTag');
+    const submitBtn = document.getElementById('submitAllBtn');
+    const resetBtn = document.getElementById('resetQuizBtn');
+
+    function render() {
+      let html = '';
+      for (let i = 0; i < total; i++) {
+        const q = quizData[i];
+        const selIdx = selectedAnswers[i];
+        const isRevealed = revealed[i];
+        const correctText = q.correct;
+
+        let optionsHtml = '';
+        for (let optIdx = 0; optIdx < q.options.length; optIdx++) {
+          const optText = q.options[optIdx];
+          let checkedAttr = (selIdx === optIdx) ? 'checked' : '';
+          let disabledAttr = isRevealed ? 'disabled' : '';
+          let optionClass = 'option-item';
+          if (selIdx === optIdx && isRevealed) {
+            optionClass += (optText === correctText) ? ' correct-highlight' : ' wrong-highlight';
+          } else if (isRevealed && optText === correctText) {
+            optionClass += ' correct-highlight';
+          }
+          if (selIdx === optIdx && !isRevealed) optionClass += ' selected';
+
+          let badge = '';
+          if (isRevealed && selIdx === optIdx) {
+            const isCorrect = (optText === correctText);
+            badge = `<span class="feedback-badge ${isCorrect ? 'correct' : 'wrong'}">${isCorrect ? '✓' : '✗'}</span>`;
+          } else if (isRevealed && optText === correctText && selIdx !== optIdx) {
+            badge = `<span class="feedback-badge correct">✓</span>`;
+          }
+
+          optionsHtml += `
+            <label class="${optionClass}">
+              <input type="radio" name="q${i}" value="${optIdx}" ${checkedAttr} ${disabledAttr} data-q="${i}" data-opt="${optIdx}">
+              <span class="option-text">${optText}</span>
+              ${badge}
+            </label>
+          `;
+        }
+
+        const qText = q.question.replace(/\\n/g, '<br>').replace(/\\\$/g, '$').replace(/\\"/g, '"');
+        html += `
+          <div class="question-card" data-qidx="${i}">
+            <div class="question-text">${qText}</div>
+            <div class="options-grid">${optionsHtml}</div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+
+      // attach change events to non-disabled radios
+      document.querySelectorAll('input[type="radio"]:not([disabled])').forEach(radio => {
+        radio.addEventListener('change', function(e) {
+          const qIdx = parseInt(this.dataset.q);
+          if (revealed[qIdx]) return;
+          const group = document.querySelectorAll(`input[name="q${qIdx}"]`);
+          let selectedVal = null;
+          group.forEach(r => { if (r.checked) selectedVal = parseInt(r.dataset.opt); });
+          selectedAnswers[qIdx] = selectedVal;
+          updateProgressAndTag();
+          render(); // re-render to update selected style
+        });
+      });
+
+      updateProgressAndTag();
+    }
+
+    function updateProgressAndTag() {
+      let count = 0;
+      for (let i = 0; i < total; i++) {
+        if (selectedAnswers[i] !== null) count++;
+      }
+      progressDisplay.textContent = `${count} / ${total}`;
+      answeredTag.textContent = `⚡ answered: ${count}`;
+    }
+
+    function checkAll() {
+      let allAnswered = true;
+      for (let i = 0; i < total; i++) {
+        if (selectedAnswers[i] === null) { allAnswered = false; break; }
+      }
+      // reveal only answered questions, or all if all answered
+      for (let i = 0; i < total; i++) {
+        if (selectedAnswers[i] !== null) {
+          revealed[i] = true;
+        }
+      }
+      // if all answered, reveal everything (but already done)
+      render();
+    }
+
+    function resetQuiz() {
+      selectedAnswers = new Array(total).fill(null);
+      revealed = new Array(total).fill(false);
+      render();
+    }
+
+    submitBtn.addEventListener('click', checkAll);
+    resetBtn.addEventListener('click', resetQuiz);
+
+    // initial render
+    render();
+  })();
+</script>
+</body>
+</html>
